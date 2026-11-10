@@ -1,0 +1,20 @@
+# Données locales (les données brutes vivent sur S3, téléchargées via src/)
+data/
+*.csv
+*.parquet
+
+# Secrets et credentials
+.env
+*.env
+credentials*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
