@@ -2,7 +2,7 @@
 
 ## Auteurs
 - MORIN Clément
-- _(second membre à compléter)_
+- HOGOMMAT JULIEN
 
 ## Prérequis
 _À compléter._
