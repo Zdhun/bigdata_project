@@ -30,3 +30,8 @@ MAX_OCTETS = 5 * 1000 * 1000
 # Connecteur S3 de Spark (doit correspondre à la version Hadoop de PySpark 4.0.1)
 HADOOP_AWS_VERSION = os.environ.get("HADOOP_AWS_VERSION", "3.4.1")
 IVY_DIR = os.environ.get("IVY_DIR", os.path.expanduser("~/work/.tools/ivy"))
+
+# Dataset final (lot B) : lu depuis processed/clean/ ci-dessus, écrit dans le
+# bucket du second membre (chacun n'écrit que dans son propre bucket Onyxia).
+FINAL_BUCKET = os.environ.get("S3_FINAL_BUCKET", "user-j-hogommat-ece")
+FINAL_PREFIX = f"{S3_PREFIX}/processed/final"
