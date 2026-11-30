@@ -1,0 +1,10 @@
+int,int_libelle
+1,Hors intersection
+2,Intersection en X
+3,Intersection en T
+4,Intersection en Y
+5,Intersection à plus de 4 branches
+6,Giratoire
+7,Place
+8,Passage à niveau
+9,Autre intersection

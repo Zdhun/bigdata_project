@@ -1,6 +1,8 @@
 # Données locales (les données brutes vivent sur S3, téléchargées via src/)
 data/
 *.csv
+# sauf les tables de correspondance des codes (petites, versionnées)
+!src/ref/*.csv
 *.parquet
 
 # Secrets et credentials
