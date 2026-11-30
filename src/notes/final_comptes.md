@@ -1,9 +1,9 @@
 # Dataset final `usagers_enrichis` (BAAC 2025, Paris)
 
-Généré par `src/spark_final.py` le 2026-11-30 09:32 UTC.
+Généré par `src/spark_final.py` le 2026-11-30 10:34 UTC.
 
 Spark 4.3.0, master local[2]  
-Entrée : s3a://user-j-hogommat-ece/bigdata_project/processed/clean/  
+Entrée : s3a://user-c-morin-ece/bigdata_project/processed/clean/  
 Entrée : caract 3,681 | lieux 6,135 | usagers 8,053 | vehicules 6,302  
 Véhicules en double sur (num_acc, id_vehicule) : 0  
 Usagers sans véhicule retrouvé (ou catv null) : 0  
@@ -26,4 +26,4 @@ Usagers en sortie : 8,053 (entrée 8,053)
 | EDP sans moteur | 4 | 0 | 0 | 0 |
 | **Total** | 8 053 | 32 | 357 | 389 |
 
-Durée totale : 74.1 s  
+Durée totale : 73.3 s  
