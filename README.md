@@ -18,8 +18,10 @@ _À compléter._
 En 2025 à Paris, quels modes de déplacement et quelles situations (heure, luminosité, intersection) concentrent les tués et blessés hospitalisés ? Les usagers vulnérables y sont-ils surreprésentés par rapport à leur part dans les accidents ?
 
 ## Chemins S3
-- Brut : _à compléter_
-- Traité : _à compléter_
+- Brut : `s3://user-c-morin-ece/bigdata_project/raw/baac_2025_paris/` (4 CSV + `manifest.json`)
+- Traité, nettoyage : `s3://user-c-morin-ece/bigdata_project/processed/clean/<table>/` (Parquet)
+- Traité, dataset final : `s3://user-j-hogommat-ece/bigdata_project/processed/final/usagers_enrichis/` (Parquet)
+- Chaque membre écrit dans son propre bucket Onyxia ; `user-c-morin-ece` est ouvert en lecture.
 
 ## Reproduction
 _À compléter._
