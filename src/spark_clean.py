@@ -48,9 +48,10 @@ def session():
     if not endpoint.startswith("http"):
         endpoint = "https://" + endpoint
     b = (SparkSession.builder.appName("baac-clean")
-         .master(os.environ.get("SPARK_MASTER", "local[2]"))
-         .config("spark.driver.memory", os.environ.get("SPARK_DRIVER_MEMORY", "512m"))
-         .config("spark.driver.extraJavaOptions", "-XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=64m")
+         .master(os.environ.get("SPARK_MASTER", "local[1]"))
+         .config("spark.driver.memory", os.environ.get("SPARK_DRIVER_MEMORY", "480m"))
+         .config("spark.driver.extraJavaOptions", "-XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=48m "
+                 "-XX:MaxDirectMemorySize=64m -XX:+UseSerialGC -Xss512k")
          .config("spark.sql.shuffle.partitions", "4")
          .config("spark.ui.enabled", "false")
          .config("spark.jars.packages", f"org.apache.hadoop:hadoop-aws:{config.HADOOP_AWS_VERSION}")
