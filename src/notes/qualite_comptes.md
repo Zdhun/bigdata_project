@@ -1,6 +1,6 @@
 # Comptes de qualité des données (BAAC 2025, Paris)
 
-Généré par `src/spark_clean.py` le 2026-11-30 08:35 UTC, en 148 s.
+Généré par `src/spark_clean.py` le 2026-12-03 13:21 UTC, en 99 s.
 
 Entrée : `s3://user-c-morin-ece/bigdata_project/raw/baac_2025_paris/`  
 Sortie : `s3://user-c-morin-ece/bigdata_project/processed/clean/<table>/` (Parquet)
