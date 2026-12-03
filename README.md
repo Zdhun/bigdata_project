@@ -26,4 +26,13 @@ En 2025 à Paris, quels modes de déplacement et quelles situations (heure, lumi
 - Chaque membre écrit dans son propre bucket Onyxia ; `user-c-morin-ece` est ouvert en lecture.
 
 ## Reproduction
-_À compléter._
+Depuis un terminal du service Onyxia :
+```bash
+git clone https://github.com/Zdhun/bigdata_project && cd bigdata_project
+export S3_BUCKET=<votre bucket> S3_FINAL_BUCKET=<votre bucket>   # sinon : buckets de l'équipe
+bash src/run_pipeline.sh                 # extract -> upload -> clean -> final -> verify
+```
+- Étapes une à une : `python src/extract_paris.py` (contrôle 1–5 Mo, `--force` pour retélécharger) · `bash src/upload_raw_s3.sh` · `python src/spark_clean.py` (comptes qualité dans `src/notes/qualite_comptes.md`) · `python src/spark_final.py`.
+- **Reprise après échec :** chaque étape est idempotente (pas de retéléchargement, `aws s3 sync`, Parquet en `overwrite`). Le script affiche l'étape en échec ; corriger puis `bash src/run_pipeline.sh --from <étape>` (ou `--only <étape>`). Journal : `~/work/logs/pipeline_*.log`.
+- Jetons S3 expirés (`InvalidAccessKeyId`) : relancer le service ou réexporter les variables `AWS_*` depuis Onyxia (Mon compte → Connexion au stockage).
+- Mesures stockage/nettoyage : `python src/bench_clean.py` → `src/notes/mesures.md`.
