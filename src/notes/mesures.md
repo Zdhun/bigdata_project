@@ -30,3 +30,16 @@ pandas lit les CSV locaux et ne fait que nettoyer (aucune écriture). Spark est 
 
 Nombre de valeurs nulles par colonne après nettoyage, pandas contre Parquet Spark : **identiques sur les 4 tables**.
 <!-- lot A : fin -->
+
+<!-- lot B : debut -->
+## Lot B : calcul des agrégats
+
+Généré par `src/bench_queries.py` le 2026-12-05 22:29 UTC sur le service VS Code Onyxia. Entrée commune : le Parquet du dataset final `usagers_enrichis` (0.32 Mo, 8 053 lignes), copié en local pour ne mesurer que le moteur. Calcul = les 5 agrégats de la question (49 lignes de résultat).
+
+| Moteur | Durée totale du processus | Calcul à froid | Calcul à chaud (médiane de 5) | Pic de mémoire (RSS) |
+|---|---:|---:|---:|---:|
+| Spark 4.3.0 | 56.3 s | 17.60 s | 3.173 s | 1240 Mo |
+| DuckDB 2.0.1 | 0.8 s | 0.08 s | 0.074 s | 89 Mo |
+
+DuckDB calcule les agrégats 43 fois plus vite que Spark à chaud, avec 14 fois moins de mémoire ; le processus complet dure 0.8 s contre 56.3 s (démarrage de la JVM compris). Spark `local[1]` ; pic de mémoire = somme des RSS de l'arbre de processus, relevée toutes les 0,2 s.
+<!-- lot B : fin -->
