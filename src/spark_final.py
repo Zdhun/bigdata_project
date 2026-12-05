@@ -9,7 +9,10 @@ Lit les 4 tables nettoyées (Parquet, processed/clean/) et :
 - ajoute les libellés des codes (src/ref/*.csv).
 Contrôle que les jointures ne créent ni ne perdent aucun usager, affiche les
 comptes, puis écrit processed/final/usagers_enrichis/ (Parquet, overwrite :
-relançable sans effet de bord) et un rapport Markdown.
+relançable sans effet de bord). Calcule ensuite les agrégats qui répondent à
+la question (par mode, indice de surreprésentation, par heure, luminosité et
+type d'intersection) dans processed/final/agregats/<nom>/, et écrit le tout
+dans un rapport Markdown.
 
 Usage : python src/spark_final.py [--rapport src/notes/final_comptes.md]
 """
@@ -128,20 +131,54 @@ def construire(spark):
     return df
 
 
-def apercu(df):
-    """Comptes par mode : contrôle de cohérence (les agrégats complets sont à part)."""
-    t = (df.groupBy("mode_libelle").agg(
-            F.count("*").alias("usagers"), F.sum("tue").alias("tues"),
-            F.sum("hospitalise").alias("hospitalises"), F.sum("ksi").alias("ksi"))
-         .orderBy(F.desc("usagers")).collect())
+def agregats(df):
+    """Agrégats qui répondent à la question de recherche (B3).
+
+    - par_mode : usagers, tués, hospitalisés, KSI ; part du mode parmi les
+      usagers impliqués, part parmi les KSI, et indice de surreprésentation
+      = part KSI / part usagers (> 1 : le mode pèse plus dans les tués et
+      blessés graves que dans les accidents) ; taux de KSI = KSI / usagers ;
+    - par_vulnerable : même chose pour vulnérables (piétons, vélos, EDP, 2RM)
+      contre non vulnérables ;
+    - par_heure, par_lum, par_int : KSI selon la situation de l'accident.
+    """
+    tot = df.agg(F.count("*").alias("n"), F.sum("ksi").alias("ksi")).first()
+
+    def base(cles):
+        return (df.groupBy(*cles).agg(
+                    F.count("*").alias("usagers"),
+                    F.countDistinct("num_acc").alias("accidents"),
+                    F.sum("tue").alias("tues"),
+                    F.sum("hospitalise").alias("hospitalises"),
+                    F.sum("ksi").alias("ksi"))
+                .withColumn("part_usagers", F.col("usagers") / F.lit(tot["n"]))
+                .withColumn("part_ksi", F.col("ksi") / F.lit(tot["ksi"]))
+                .withColumn("indice_surrepresentation", F.col("part_ksi") / F.col("part_usagers"))
+                .withColumn("taux_ksi", F.col("ksi") / F.col("usagers")))
+
+    return {
+        "par_mode": base(["mode", "mode_libelle", "vulnerable"]).orderBy(F.desc("ksi"), "mode"),
+        "par_vulnerable": base(["vulnerable"]).orderBy(F.desc("vulnerable")),
+        "par_heure": base(["heure"]).orderBy("heure"),
+        "par_lum": base(["lum", "lum_libelle"]).orderBy("lum"),
+        "par_int": base(["int", "int_libelle"]).orderBy("int"),
+    }
+
+
+def journal_table(nom, lignes, cle):
+    """Écrit un agrégat dans le journal sous forme de tableau Markdown."""
     log("")
-    log("| Mode | Usagers | Tués | Hospitalisés | KSI |")
-    log("|---|---:|---:|---:|---:|")
-    for r in t:
-        log(f"| {r['mode_libelle']} | {r['usagers']:,} | {r['tues']} | {r['hospitalises']} | {r['ksi']} |"
-            .replace(",", " "))
-    tot = df.agg(F.count("*"), F.sum("tue"), F.sum("hospitalise"), F.sum("ksi")).first()
-    log(f"| **Total** | {tot[0]:,} | {tot[1]} | {tot[2]} | {tot[3]} |".replace(",", " "))
+    log(f"### {nom}")
+    log("")
+    log(f"| {cle} | Usagers | Accidents | Tués | Hosp. | KSI | Part usagers | Part KSI | Indice | Taux KSI |")
+    log("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for r in lignes:
+        lib = r[cle] if r[cle] is not None else "non renseigné"
+        if cle == "vulnerable":
+            lib = "Vulnérables (piétons, vélos, EDP, 2RM)" if r[cle] == 1 else "Non vulnérables"
+        log(f"| {lib} | {r['usagers']} | {r['accidents']} | {r['tues']} | {r['hospitalises']} | {r['ksi']} | "
+            f"{100 * r['part_usagers']:.1f} % | {100 * r['part_ksi']:.1f} % | "
+            f"{r['indice_surrepresentation']:.2f} | {100 * r['taux_ksi']:.1f} % |")
 
 
 def main():
@@ -159,15 +196,33 @@ def main():
     df.coalesce(1).write.mode("overwrite").parquet(sortie)
     relu = spark.read.parquet(sortie)
     log(f"Écrit : {relu.count():,} lignes, {len(relu.columns)} colonnes -> {sortie}")
-    apercu(relu)
     relu.printSchema()
+
+    # B3 : agrégats, écrits à côté du dataset final
+    tot = relu.agg(F.count("*"), F.sum("tue"), F.sum("hospitalise"), F.sum("ksi"),
+                   F.countDistinct("num_acc")).first()
+    log(f"Total : {tot[0]:,} usagers, {tot[4]:,} accidents, {tot[1]} tués, "
+        f"{tot[2]} hospitalisés, {tot[3]} KSI")
+    libelles = {"par_mode": "mode_libelle", "par_vulnerable": "vulnerable",
+                "par_heure": "heure", "par_lum": "lum_libelle", "par_int": "int_libelle"}
+    for nom, agg in agregats(relu).items():
+        chemin = f"s3a://{config.FINAL_BUCKET}/{config.FINAL_PREFIX}/agregats/{nom}/"
+        agg.coalesce(1).write.mode("overwrite").parquet(chemin)
+        lignes = spark.read.parquet(chemin).collect()
+        log(f"Écrit : agregats/{nom} ({len(lignes)} lignes) -> {chemin}")
+        ordre = {"par_heure": "heure", "par_lum": "lum", "par_int": "int"}.get(nom)
+        if ordre:
+            lignes.sort(key=lambda r: (r[ordre] is None, r[ordre] or 0))
+        else:
+            lignes.sort(key=lambda r: -r["ksi"])
+        journal_table(nom, lignes, libelles[nom])
 
     duree = time.time() - t0
     log("")
     log(f"Durée totale : {duree:.1f} s")
     os.makedirs(os.path.dirname(args.rapport) or ".", exist_ok=True)
     with open(args.rapport, "w", encoding="utf-8") as f:
-        f.write("# Dataset final `usagers_enrichis` (BAAC 2025, Paris)\n\n")
+        f.write("# Dataset final et agrégats (BAAC 2025, Paris)\n\n")
         f.write(f"Généré par `src/spark_final.py` le "
                 f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}.\n\n")
         f.write("\n".join(l if l.startswith("|") or not l else l + "  " for l in lignes_rapport) + "\n")
