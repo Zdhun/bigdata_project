@@ -51,8 +51,8 @@ def session():
          .master(os.environ.get("SPARK_MASTER", "local[1]"))
          .config("spark.driver.memory", os.environ.get("SPARK_DRIVER_MEMORY", "480m"))
          .config("spark.driver.extraJavaOptions", os.environ.get(
-             "SPARK_DRIVER_JAVA_OPTIONS",  # surcharge possible sur un pod plus grand
-             "-XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=48m "
+             "SPARK_DRIVER_JAVA_OPTIONS",  # 384m : 192m ne suffit plus avec Spark 4.3
+             "-XX:MaxMetaspaceSize=384m -XX:ReservedCodeCacheSize=48m "
              "-XX:MaxDirectMemorySize=64m -XX:+UseSerialGC -Xss512k"))
          .config("spark.sql.shuffle.partitions", "4")
          .config("spark.ui.enabled", "false")
